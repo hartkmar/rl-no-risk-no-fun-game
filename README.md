@@ -1,5 +1,9 @@
 # No Risk, No Fun: Reinforcement Learning for the Dice Game "Pig"
 
+**Authors / Team:** [Martin Hartken], [Fabian Löw], [Hans-Georg Rutz]  
+**Program:** Certificate of Advanced Studies (CAS) — Reinforcement Learning Project (Oct./Nov. 2026 ) 
+**Repository:** `rl-no-risk-no-fun-game`
+
 An end-to-end Reinforcement Learning (RL) study benchmarking classical heuristics, tabular value methods, and deep neural network agents (**DQN** and **PPO**) on the stochastic jeopardy dice game **Pig** (100-point target).
 
 ---
