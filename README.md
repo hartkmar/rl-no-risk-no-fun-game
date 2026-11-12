@@ -1,7 +1,7 @@
 # No Risk, No Fun: Reinforcement Learning for the Dice Game "Pig"
 
-**Authors / Team:** [Martin Hartken], [Fabian Löw], [Hans-Georg Rutz]  
-**Program:** Certificate of Advanced Studies (CAS) — Reinforcement Learning Project (Oct./Nov. 2026 ) 
+**Authors / Team: [Martin Hartken], [Fabian Löw], [Hans-Georg Rutz]  
+**Program:** Certificate of Advanced Studies (CAS) — Reinforcement Learning Project (Oct./Nov. 2026)
 **Repository:** `rl-no-risk-no-fun-game`
 
 An end-to-end Reinforcement Learning (RL) study benchmarking classical heuristics, tabular value methods, and deep neural network agents (**DQN** and **PPO**) on the stochastic jeopardy dice game **Pig** (100-point target).
@@ -75,6 +75,8 @@ Each heatmap displays the minimum `turn_score` at which the agent chooses **`Hol
 rl-no-risk-no-fun-game/
 ├── configs/
 │   └── game_config.py               # Central MDP & reproducibility configuration
+├── notebooks/
+│   └── pig_rl_complete_study.ipynb  # Self-contained end-to-end Jupyter Notebook
 ├── reports/
 │   └── figures/                     # Publication-ready 300-DPI policy heatmaps
 │       ├── tabular_q_policy_heatmap.png
@@ -95,4 +97,48 @@ rl-no-risk-no-fun-game/
 │       ├── visualize_policy.py      # Tabular Q heatmap generator
 │       ├── visualize_dqn_policy.py  # DQN heatmap generator
 │       └── visualize_ppo_policy.py  # PPO heatmap generator
+├── requirements.txt                 # Pinned Python dependencies
 └── README.md
+```
+
+---
+
+## 5. Setup & Reproducibility Guide
+
+### Option A: Modular Python Scripts (CLI / PyCharm)
+
+**1. Environment Setup (Windows PowerShell)**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**2. Train Agents First (Required Execution Order)**
+> **Important:** Trained model weights (`runs/`) are excluded from Git via `.gitignore`. Run the three training scripts below **first** to generate `runs/tabular_q/q_table.npy`, `runs/dqn/dqn_pig_model.zip`, and `runs/ppo/ppo_pig_model.zip` before running any visualization or cross-opponent benchmark scripts.
+
+```powershell
+# 1. Train Afterstate Tabular Q-Learning (200,000 episodes)
+python -m src.agents.train_tabular_q
+
+# 2. Train Deep Q-Network / DQN (600,000 timesteps)
+python -m src.agents.train_dqn
+
+# 3. Train Proximal Policy Optimization / PPO (600,000 timesteps)
+python -m src.agents.train_ppo
+```
+
+**3. Generate Policy Heatmaps & Run Cross-Opponent Benchmarks**
+```powershell
+# Generate all three policy heatmaps into reports/figures/
+python -m src.utils.visualize_policy
+python -m src.utils.visualize_dqn_policy
+python -m src.utils.visualize_ppo_policy
+
+# Run the 10,000-episode zero-shot generalization tournament (Hold-at-20 vs. Hold-at-25)
+python -m src.utils.benchmark_opponents
+```
+
+### Option B: Standalone Jupyter Notebook (One-Click Reproduction)
+
+For teammates or reviewers preferring an interactive notebook workflow without CLI scripts, open **`notebooks/pig_rl_complete_study.ipynb`** in Jupyter Lab, VS Code, or Google Colab and select **Run All** (`~12–20 minutes` on CPU) to reproduce all environments, agents, heatmaps, and benchmark tables in one pass.
