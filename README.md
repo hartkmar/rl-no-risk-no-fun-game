@@ -1,24 +1,94 @@
-# RL: No Risk, No Fun – Dice Game Agent
+# No Risk, No Fun: Reinforcement Learning for the Dice Game "Pig"
 
-A Reinforcement Learning project dedicated to modeling and solving a two-player risk-reward dice game, also known as Pig (*push-your-luck* mechanic).
+An end-to-end Reinforcement Learning (RL) study benchmarking classical heuristics, tabular value methods, and deep neural network agents (**DQN** and **PPO**) on the stochastic jeopardy dice game **Pig** (100-point target).
 
-## Game Rules & Theoretical Background
-Two players take turns rolling a standard six-sided die to be the first to reach 100 points. During each turn, the active player chooses between two discrete actions after a roll:
-* **Roll (Risk):** Roll the die again to increase the temporary turn score—accepting the risk of losing all accumulated points for the current turn if a `1` is rolled.
-* **Hold (Bank):** Permanently add the current turn score to the player's total bank and pass the turn to the opponent.
+---
 
-*Game Theory Context:* This game mechanic corresponds to the classic jeopardy dice game **"Pig"**, which serves as an established benchmark in Artificial Intelligence research for Markov Decision Processes (MDPs) and optimal sequential decision-making under uncertainty (cf. Neller & Presser, 2004).
+## 1. Problem Formulation (Markov Decision Process)
 
-## Project Structure
-* `configs/` – Hyperparameter and environment configurations
-* `notebooks/` – Exploratory data analysis and policy visualizations
-* `src/envs/` – Custom Farama Gymnasium environment for the dice game
-* `src/agents/` – Implementations of RL agents (Tabular Q-Learning, DQN, PPO)
-* `src/utils/` – Helper modules for evaluation metrics and plotting
-* `runs/` – Local training logs and model checkpoints (excluded via `.gitignore`)
+In **Pig**, two players race to be the first to reach **100 banked points**. On each turn, a player repeatedly rolls a fair six-sided die:
+- Rolling **`2–6`** adds the face value to the current `turn_score`.
+- Rolling **`1`** (*Pig / Bust*) forfeits all unbanked `turn_score` for that turn and passes the die to the opponent.
+- Choosing **`Hold`** banks `turn_score` into the player's permanent `agent_score` and passes the die.
 
-## Installation
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+We model the game as an episodic, undiscounted ($\gamma = 1.0$) **Markov Decision Process (MDP)** implemented in `src/envs/pig_env.py`:
+- **State Space ($S$):** Discrete 3-tuple `(agent_score, opponent_score, turn_score)` $\in \{0, \dots, 100\}^3$ (normalized to `[0.0, 1.0]` for neural network policies).
+- **Action Space ($A$):** Discrete binary choice `{0: Hold, 1: Roll}`.
+- **Reward Function ($R$):** Sparse terminal reward (`+1.0` for winning, `-1.0` for losing, `0.0` for all intermediate steps).
+
+---
+
+## 2. Benchmark Results (10,000 Episodes Each, `seed=42`)
+
+### A. In-Distribution Leaderboard (vs. `Hold-at-20` Opponent)
+
+| Rank | Agent / Strategy | RL Paradigm | Win Rate | Mean Reward | Avg Steps |
+| :---: | :--- | :--- | :---: | :---: | :---: |
+| **1** | **Afterstate Tabular Q-Learning** | Model-Assisted Value Table | **57.44%** | **+0.1488** | 42.0 |
+| **2** | **DQN (`MLP [128, 128]`)** | Off-Policy Deep Value RL | **56.03%** | **+0.1206** | 43.7 |
+| **3** | **PPO (`MLP [128, 128]`)** | On-Policy Actor-Critic RL | **53.71%** | **+0.0742** | 41.7 |
+| **4** | **Hold-at-20 Heuristic** | Static Rule Baseline | 53.10% | +0.0620 | 40.8 |
+| **5** | **Naive Tabular Q-Learning** | Unstructured Value Table | 38.06% | -0.2388 | — |
+| **6** | **Random Policy** | Uniform Random Baseline | 0.33% | -0.9934 | — |
+
+### B. Zero-Shot Cross-Opponent Generalization (`Hold-at-20` vs. `Hold-at-25`)
+
+All agents were trained **exclusively** against `Hold-at-20` and evaluated *without retraining* against an aggressive `Hold-at-25` opponent:
+
+| Agent / Strategy | vs. `Hold-at-20` | vs. `Hold-at-25` | Delta | Key Finding |
+| :--- | :---: | :---: | :---: | :--- |
+| **DQN (`MLP [128, 128]`)** | 56.03% (#2) | **52.37% (#1)** | -3.66% | **Best overall generalist** via smooth function approximation. |
+| **Hold-at-20 Heuristic** | 53.10% (#4) | 51.97% (#2) | -1.13% | Static mathematical break-even baseline. |
+| **PPO (`MLP [128, 128]`)** | 53.71% (#3) | 51.49% (#3) | -2.22% | Smooth diagonal policy outperforms Tabular Q on unseen scores. |
+| **Afterstate Tabular Q** | **57.44% (#1)** | 50.47% (#4) | -6.97% | Best specialist on known opponent states; drops on unvisited cells. |
+
+---
+
+## 3. Learned Policy Visualizations (Decision Threshold Heatmaps)
+
+Each heatmap displays the minimum `turn_score` at which the agent chooses **`Hold`** across every `(Opponent Score, Agent Score)` combination. The dashed white contour marks the classical **`Hold-at-20`** heuristic.
+
+### 1. Afterstate Tabular Q-Learning (`57.44%` vs. Hold-at-20)
+*Captures exact optimal thresholds along visited opponent score bands (`0`, `20–25`, `40–48`, `60–72`, `80–95`), while retaining unvisited vertical gaps between them.*
+
+![Afterstate Tabular Q Policy Heatmap](reports/figures/tabular_q_policy_heatmap.png)
+
+### 2. Deep Q-Network — DQN `MLP [128, 128]` (`56.03%` vs. Hold-at-20 | `52.37%` #1 vs. Hold-at-25)
+*Generalizes smoothly across the entire state space, learning a clear diagonal boundary between aggressive catch-up mode (bottom-right) and conservative lead protection (top-left).*
+
+![DQN Policy Heatmap](reports/figures/dqn_policy_heatmap.png)
+
+### 3. Proximal Policy Optimization — PPO `MLP [128, 128]` (`53.71%` vs. Hold-at-20 | `51.49%` vs. Hold-at-25)
+*Learns an almost linear diagonal decision boundary with zero out-of-distribution artifacts.*
+
+![PPO Policy Heatmap](reports/figures/ppo_policy_heatmap.png)
+
+---
+
+## 4. Repository Structure
+
+```text
+rl-no-risk-no-fun-game/
+├── configs/
+│   └── game_config.py               # Central MDP & reproducibility configuration
+├── reports/
+│   └── figures/                     # Publication-ready 300-DPI policy heatmaps
+│       ├── tabular_q_policy_heatmap.png
+│       ├── dqn_policy_heatmap.png
+│       └── ppo_policy_heatmap.png
+├── src/
+│   ├── agents/
+│   │   ├── tabular_q.py             # Afterstate Tabular Q-Learning agent class
+│   │   ├── train_tabular_q.py       # Tabular Q training & evaluation script
+│   │   ├── train_dqn.py             # Stable-Baselines3 DQN training script
+│   │   └── train_ppo.py             # Stable-Baselines3 PPO training script
+│   ├── envs/
+│   │   ├── pig_env.py               # Custom Gymnasium Pig MDP environment
+│   │   └── wrappers.py              # [0, 1] observation normalization wrapper
+│   └── utils/
+│       ├── evaluate.py              # Deterministic multi-episode evaluator
+│       ├── benchmark_opponents.py   # Hold-at-20 vs. Hold-at-25 tournament
+│       ├── visualize_policy.py      # Tabular Q heatmap generator
+│       ├── visualize_dqn_policy.py  # DQN heatmap generator
+│       └── visualize_ppo_policy.py  # PPO heatmap generator
+└── README.md
