@@ -1,7 +1,3 @@
-# rl-no-risk-no-fun-game
-
-
-
 # RL: No Risk, No Fun – Dice Game Agent
 
 A Reinforcement Learning project dedicated to modeling and solving a two-player risk-reward dice game, also known as Pig (*push-your-luck* mechanic).
