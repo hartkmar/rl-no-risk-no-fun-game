@@ -1,7 +1,7 @@
 # No Risk, No Fun: Reinforcement Learning for the Dice Game "Pig"
 
-**Authors / Team: [Martin Hartken], [Fabian Löw], [Hans-Georg Rutz]  
-**Program:** Certificate of Advanced Studies (CAS) — Reinforcement Learning Project (Oct./Nov. 2026)
+**Authors / Team:** Martin Hartken, Fabian Löw, Hans-Georg Rutz  
+**Program:** Certificate of Advanced Studies (CAS) — Reinforcement Learning Project (Oct./Nov. 2026)  
 **Repository:** `rl-no-risk-no-fun-game`
 
 An end-to-end Reinforcement Learning (RL) study benchmarking classical heuristics, tabular value methods, and deep neural network agents (**DQN** and **PPO**) on the stochastic jeopardy dice game **Pig** (100-point target).
@@ -34,6 +34,7 @@ We model the game as an episodic, undiscounted ($\gamma = 1.0$) **Markov Decisio
 | **4** | **Hold-at-20 Heuristic** | Static Rule Baseline | 53.10% | +0.0620 | 40.8 |
 | **5** | **Naive Tabular Q-Learning** | Unstructured Value Table | 38.06% | -0.2388 | — |
 | **6** | **Random Policy** | Uniform Random Baseline | 0.33% | -0.9934 | — |
+| **7** | **Tabular Q (+ Reward Shaping)** | Dense Shaping Ablation | 0.20% | — | — |
 
 ### B. Zero-Shot Cross-Opponent Generalization (`Hold-at-20` vs. `Hold-at-25`)
 
@@ -45,6 +46,14 @@ All agents were trained **exclusively** against `Hold-at-20` and evaluated *with
 | **Hold-at-20 Heuristic** | 53.10% (#4) | 51.97% (#2) | -1.13% | Static mathematical break-even baseline. |
 | **PPO (`MLP [128, 128]`)** | 53.71% (#3) | 51.49% (#3) | -2.22% | Smooth diagonal policy outperforms Tabular Q on unseen scores. |
 | **Afterstate Tabular Q** | **57.44% (#1)** | 50.47% (#4) | -6.97% | Best specialist on known opponent states; drops on unvisited cells. |
+
+### C. Reward Shaping Ablation Study (Sparse vs. Dense Intermediate Rewards)
+
+Motivated by our preliminary exploratory studies, we tested adding a small dense banking bonus (`+0.05` on every non-terminal `Hold`, $\gamma = 0.95$, `100,000` episodes) in `src/envs/shaping_env.py` and `src/agents/train_shaping_q.py`. Instead of accelerating learning, dense shaping triggers **Reward Hacking (Behavioral Collapse)**: the agent farms immediate banking bonuses prematurely and loses over **99.7%** of matches against `Hold-at-20` (`0.20%` CLI / `0.25%` seeded notebook vs. `57.44%` with sparse terminal rewards).
+
+![Reward Shaping Ablation Study](reports/figures/ablation_study_comparison.png)
+
+> **Reproducibility Note (CLI vs. Standalone Notebook):** Running `notebooks/pig_rl_complete_study.ipynb` reproduces every primary CLI benchmark metric (`57.44%`, `56.03%`, `53.71%`, `53.10%`, and all four zero-shot `Hold-at-25` win rates) identically to two decimal places. Minor sub-percentage differences occur only on unseeded CLI runs vs. seeded (`seed=42`) notebook runs (`Random: 0.33% vs. 0.40%`, `Naive Q: 38.06% vs. 39.18%`, `Reward Shaping: 0.20% vs. 0.25%`).
 
 ---
 
@@ -74,30 +83,38 @@ Each heatmap displays the minimum `turn_score` at which the agent chooses **`Hol
 ```text
 rl-no-risk-no-fun-game/
 ├── configs/
-│   └── game_config.py               # Central MDP & reproducibility configuration
+│   └── game_config.py                           # Central MDP & reproducibility configuration
 ├── notebooks/
-│   └── pig_rl_complete_study.ipynb  # Self-contained end-to-end Jupyter Notebook
+│   ├── dicegame_single_agent_V2_20261120.ipynb  # Preliminary Study 1: Single-Agent Q-Learning [DE/EN]
+│   ├── dicegame_multi_agent_V2_20261120.ipynb   # Preliminary Study 2: Two-Player Self-Play [DE/EN]
+│   └── pig_rl_complete_study.ipynb              # Self-contained end-to-end Master Notebook (Sections 1–8)
 ├── reports/
-│   └── figures/                     # Publication-ready 300-DPI policy heatmaps
+│   ├── final_project_report_pig_rl.md           # Full technical report with theory, results & XAI analysis
+│   └── figures/                                 # Publication-ready 300-DPI visualizations
 │       ├── tabular_q_policy_heatmap.png
 │       ├── dqn_policy_heatmap.png
-│       └── ppo_policy_heatmap.png
+│       ├── ppo_policy_heatmap.png
+│       └── ablation_study_comparison.png
 ├── src/
 │   ├── agents/
-│   │   ├── tabular_q.py             # Afterstate Tabular Q-Learning agent class
-│   │   ├── train_tabular_q.py       # Tabular Q training & evaluation script
-│   │   ├── train_dqn.py             # Stable-Baselines3 DQN training script
-│   │   └── train_ppo.py             # Stable-Baselines3 PPO training script
+│   │   ├── tabular_q.py                         # Afterstate Tabular Q-Learning agent class
+│   │   ├── train_tabular_q.py                   # Afterstate Tabular Q training & evaluation script
+│   │   ├── train_dqn.py                         # Stable-Baselines3 DQN training script
+│   │   ├── train_ppo.py                         # Stable-Baselines3 PPO training script
+│   │   └── train_shaping_q.py                   # Reward Shaping ablation training & evaluation script
 │   ├── envs/
-│   │   ├── pig_env.py               # Custom Gymnasium Pig MDP environment
-│   │   └── wrappers.py              # [0, 1] observation normalization wrapper
+│   │   ├── pig_env.py                           # Custom Gymnasium Pig MDP environment (sparse rewards)
+│   │   ├── shaping_env.py                       # Competitive Pig environment with dense reward shaping
+│   │   └── wrappers.py                          # [0, 1] observation normalization wrapper
 │   └── utils/
-│       ├── evaluate.py              # Deterministic multi-episode evaluator
-│       ├── benchmark_opponents.py   # Hold-at-20 vs. Hold-at-25 tournament
-│       ├── visualize_policy.py      # Tabular Q heatmap generator
-│       ├── visualize_dqn_policy.py  # DQN heatmap generator
-│       └── visualize_ppo_policy.py  # PPO heatmap generator
-├── requirements.txt                 # Pinned Python dependencies
+│       ├── verify_env.py                        # Gymnasium environment sanity verification
+│       ├── evaluate.py                          # Deterministic multi-episode evaluator & baselines
+│       ├── benchmark_opponents.py               # Hold-at-20 vs. Hold-at-25 zero-shot tournament
+│       ├── visualize_policy.py                  # Tabular Q heatmap generator
+│       ├── visualize_dqn_policy.py              # DQN heatmap generator
+│       ├── visualize_ppo_policy.py              # PPO heatmap generator
+│       └── plot_ablation_results.py             # Reward Shaping ablation chart generator
+├── requirements.txt                             # Pinned Python dependencies
 └── README.md
 ```
 
@@ -126,14 +143,18 @@ python -m src.agents.train_dqn
 
 # 3. Train Proximal Policy Optimization / PPO (600,000 timesteps)
 python -m src.agents.train_ppo
+
+# 4. Run Reward Shaping Ablation Study (100,000 episodes)
+python -m src.agents.train_shaping_q
 ```
 
-**3. Generate Policy Heatmaps & Run Cross-Opponent Benchmarks**
+**3. Generate Policy Heatmaps, Ablation Chart & Cross-Opponent Benchmarks**
 ```powershell
-# Generate all three policy heatmaps into reports/figures/
+# Generate all three policy heatmaps & the ablation chart into reports/figures/
 python -m src.utils.visualize_policy
 python -m src.utils.visualize_dqn_policy
 python -m src.utils.visualize_ppo_policy
+python -m src.utils.plot_ablation_results
 
 # Run the 10,000-episode zero-shot generalization tournament (Hold-at-20 vs. Hold-at-25)
 python -m src.utils.benchmark_opponents
@@ -141,4 +162,4 @@ python -m src.utils.benchmark_opponents
 
 ### Option B: Standalone Jupyter Notebook (One-Click Reproduction)
 
-For teammates or reviewers preferring an interactive notebook workflow without CLI scripts, open **`notebooks/pig_rl_complete_study.ipynb`** in Jupyter Lab, VS Code, or Google Colab and select **Run All** (`~12–20 minutes` on CPU) to reproduce all environments, agents, heatmaps, and benchmark tables in one pass.
+For teammates or reviewers preferring an interactive notebook workflow without CLI scripts, open **`notebooks/pig_rl_complete_study.ipynb`** in PyCharm, Jupyter Lab, VS Code, or Google Colab and select **Restart Kernel and Run All** (`~25–40 minutes` on CPU) to reproduce all 8 sections—environment, baselines, tabular & deep RL agents, policy heatmaps, zero-shot generalization, and the reward shaping ablation study—in one pass. For exploratory context on single-agent reward shaping and two-player self-play, see the bilingual preliminary notebooks in `notebooks/`.
