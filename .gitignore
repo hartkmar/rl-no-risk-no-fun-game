@@ -227,3 +227,6 @@ runs/
 # PyCharm & local HTML/PDF exports
 .idea/
 exportToHTML/
+
+# Local document exports (PDF/DOCX; final PDFs distributed via GitHub Release)
+exports/
