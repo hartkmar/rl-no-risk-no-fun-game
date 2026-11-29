@@ -85,7 +85,9 @@ rl-no-risk-no-fun-game/
 ├── configs/
 │   └── game_config.py                           # Central MDP & reproducibility configuration
 ├── notebooks/
+│   ├── dicegame_single_agent_V1_20261116.ipynb  # Preliminary Study 1: Initial prototype [DE]
 │   ├── dicegame_single_agent_V2_20261120.ipynb  # Preliminary Study 1: Single-Agent Q-Learning [DE/EN]
+│   ├── dicegame_multi_agent_V1_20261116.ipynb   # Preliminary Study 2: Initial prototype [DE]
 │   ├── dicegame_multi_agent_V2_20261120.ipynb   # Preliminary Study 2: Two-Player Self-Play [DE/EN]
 │   └── pig_rl_complete_study.ipynb              # Self-contained end-to-end Master Notebook (Sections 1–8)
 ├── reports/
@@ -107,13 +109,13 @@ rl-no-risk-no-fun-game/
 │   │   ├── shaping_env.py                       # Competitive Pig environment with dense reward shaping
 │   │   └── wrappers.py                          # [0, 1] observation normalization wrapper
 │   └── utils/
-│       ├── verify_env.py                        # Gymnasium environment sanity verification
-│       ├── evaluate.py                          # Deterministic multi-episode evaluator & baselines
-│       ├── benchmark_opponents.py               # Hold-at-20 vs. Hold-at-25 zero-shot tournament
-│       ├── visualize_policy.py                  # Tabular Q heatmap generator
-│       ├── visualize_dqn_policy.py              # DQN heatmap generator
-│       ├── visualize_ppo_policy.py              # PPO heatmap generator
-│       └── plot_ablation_results.py             # Reward Shaping ablation chart generator
+│   │   ├── verify_env.py                        # Gymnasium environment sanity verification
+│   │   ├── evaluate.py                          # Deterministic multi-episode evaluator & baselines
+│   │   ├── benchmark_opponents.py               # Hold-at-20 vs. Hold-at-25 zero-shot tournament
+│   │   ├── visualize_policy.py                  # Tabular Q heatmap generator
+│   │   ├── visualize_dqn_policy.py              # DQN heatmap generator
+│   │   ├── visualize_ppo_policy.py              # PPO heatmap generator
+│   │   └── plot_ablation_results.py             # Reward Shaping ablation chart generator
 ├── requirements.txt                             # Pinned Python dependencies
 └── README.md
 ```
@@ -160,6 +162,54 @@ python -m src.utils.plot_ablation_results
 python -m src.utils.benchmark_opponents
 ```
 
-### Option B: Standalone Jupyter Notebook (One-Click Reproduction)
+---
 
-For teammates or reviewers preferring an interactive notebook workflow without CLI scripts, open **`notebooks/pig_rl_complete_study.ipynb`** in PyCharm, Jupyter Lab, VS Code, or Google Colab and select **Restart Kernel and Run All** (`~25–40 minutes` on CPU) to reproduce all 8 sections—environment, baselines, tabular & deep RL agents, policy heatmaps, zero-shot generalization, and the reward shaping ablation study—in one pass. For exploratory context on single-agent reward shaping and two-player self-play, see the bilingual preliminary notebooks in `notebooks/`.
+### Option B: Interactive Jupyter Notebooks (Purpose, Lineage & How to Run)
+
+For teammates, evaluators, or reviewers preferring an interactive notebook workflow without executing CLI scripts, the repository provides standalone Jupyter Notebooks in the `notebooks/` directory.
+
+#### 1. Notebook Overview & Study Lineage
+
+| Notebook | Purpose & RL Focus | Status & Lineage |
+| :--- | :--- | :--- |
+| **`notebooks/pig_rl_complete_study.ipynb`** | **Canonical Master Study:** 100% self-contained end-to-end reproduction of the complete benchmark (Sections 1–8: Gymnasium MDP, heuristic baselines, Afterstate Tabular Q, SB3 DQN, SB3 PPO, 300-DPI policy heatmaps, zero-shot generalization vs. `Hold-at-25`, and dense reward-shaping ablation). Every reported metric matches our primary CLI benchmarks identically to two decimal places (`seed = 42`). | **Production Master** (standalone, execution time `~25–40 min` on CPU). |
+| **`notebooks/dicegame_single_agent_V2_20261120.ipynb`** | **Preliminary Study 1 (Single-Agent Exploration):** Isolated single-player setting without an opponent investigating tabular Q-learning convergence, exploration rates $\epsilon \in \{0.0, 0.2, 1.0\}$, and dense intermediate reward shaping. Fully bilingual (`[DE]` / `[ENG]`). | **Standalone V2** (evolved from original `V1_20261116` with parameter bugfixes and English translations). |
+| **`notebooks/dicegame_multi_agent_V2_20261120.ipynb`** | **Preliminary Study 2 (Multi-Agent Self-Play):** Alternating two-player self-play (`DiceGame2P`) with dual independent Q-tables (`Q_agent1`, `Q_agent2`) over 100,000 games. Empirically demonstrates the structural first-player advantage (~53.5% vs. ~46.5%) and motivates benchmarking against fixed baselines. Fully bilingual (`[DE]` / `[ENG]`). | **Standalone V2** (evolved from original `V1_20261116` with plot/loop fixes and English translations). |
+
+> **Historical Note on V1 Prototypes:** The initial exploratory prototypes (`notebooks/dicegame_single_agent_V1_20261116.ipynb` and `notebooks/dicegame_multi_agent_V1_20261116.ipynb`) are preserved in `notebooks/` as historical milestones documenting the early development trajectory.
+
+#### 2. How to Run the Notebooks
+
+All production notebooks (`pig_rl_complete_study.ipynb`, `dicegame_single_agent_V2_20261120.ipynb`, and `dicegame_multi_agent_V2_20261120.ipynb`) are completely self-contained and run without needing prior CLI training runs:
+
+* **Method 1 (Recommended — PyCharm with linked GitHub repository):**
+  1. Open the project in PyCharm.
+  2. In the Project tool window, navigate to `notebooks/` and double-click the desired `.ipynb` notebook.
+  3. In the top-right corner of the notebook editor, verify that the project's local virtual environment (`.venv`) is selected as the Jupyter kernel.
+  4. Click **Run All** (or **Restart Kernel and Run All Cells**) to execute the study sequentially.
+
+* **Method 2 (IDE-Agnostic via Terminal & Browser):**
+  1. Activate the local virtual environment:
+     ```powershell
+     # Windows PowerShell:
+     .\.venv\Scripts\Activate.ps1
+
+     # Linux / macOS:
+     source .venv/bin/activate
+     ```
+  2. Launch Jupyter from the project root:
+     ```bash
+     jupyter lab
+     # or:
+     jupyter notebook
+     ```
+  3. Navigate to `notebooks/`, open the target notebook, and select **Kernel -> Restart Kernel and Run All Cells...**.
+
+* **Method 3 (Alternative Environments — VS Code & Google Colab):**
+  * **VS Code:** Install the *Jupyter* extension, open the `.ipynb` file, select the local `.venv` Python kernel in the top-right kernel picker, and click **Run All**.
+  * **Google Colab:** Because the standalone notebooks are self-contained and require no external local files, they can be opened and run directly in Google Colab via their GitHub repository URL.
+
+#### 3. Publication Reports & PDF Release Strategy
+
+> [!NOTE]
+> To maintain a clean and lightweight Git history, binary document exports (`.pdf`, `.html`, `.docx`) are strictly excluded from version control (`exports/` and `exportToHTML/` are ignored via `.gitignore`). The final comprehensive project reports (in English and German) as well as publication-ready PDF exports of the three production notebooks are provided directly as official release assets under GitHub Release **[`v1.0.0`](https://github.com/hartkmar/rl-no-risk-no-fun-game/releases/tag/v1.0.0)**.
