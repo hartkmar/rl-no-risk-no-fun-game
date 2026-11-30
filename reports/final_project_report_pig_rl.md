@@ -5,6 +5,42 @@
 
 ---
 
+## Table of Contents
+- [1. Executive Summary & Initial Situation (Ausgangslage)](#1-executive-summary--initial-situation-ausgangslage)
+  - [1.1 Core Research Questions](#11-core-research-questions)
+- [2. Comprehensive Mathematical Formulation of the Markov Decision Process (PigEnv)](#2-comprehensive-mathematical-formulation-of-the-markov-decision-process-pigenv)
+  - [2.1 Summary Table of the PigEnv MDP](#21-summary-table-of-the-pigenv-mdp)
+  - [2.2 Detailed Breakdown of Each MDP Component](#22-detailed-breakdown-of-each-mdp-component)
+- [3. Training Phases, Epochs & Key Hyperparameters Explained](#3-training-phases-epochs--key-hyperparameters-explained)
+  - [3.1 Comprehensive Algorithmic & Hyperparameter Comparison Table](#31-comprehensive-algorithmic--hyperparameter-comparison-table)
+  - [3.2 Core Training Mechanics & Jargon Explained Step-by-Step](#32-core-training-mechanics--jargon-explained-step-by-step)
+- [4. Deep-Dive into All 6 Strategies (With Concrete Game Examples & Intuition Boxes)](#4-deep-dive-into-all-6-strategies-with-concrete-game-examples--intuition-boxes)
+  - [4.1 Strategy 1: Random Agent (Lower-Bound Baseline)](#41-strategy-1-random-agent-lower-bound-baseline)
+  - [4.2 Strategy 2: Hold-at-20 Heuristic (Classical Mathematical Baseline)](#42-strategy-2-hold-at-20-heuristic-classical-mathematical-baseline)
+  - [4.3 Strategy 3: Naive Tabular Q-Learning (3D State-Action Table)](#43-strategy-3-naive-tabular-q-learning-3d-state-action-table)
+  - [4.4 Strategy 4: Afterstate Tabular Q-Learning (2D Domain-Informed Compression)](#44-strategy-4-afterstate-tabular-q-learning-2d-domain-informed-compression)
+  - [4.5 Strategy 5: Deep Q-Network (DQN — Off-Policy Value-Based Deep RL)](#45-strategy-5-deep-q-network-dqn--off-policy-value-based-deep-rl)
+  - [4.6 Strategy 6: Proximal Policy Optimization (PPO — On-Policy Actor-Critic Deep RL)](#46-strategy-6-proximal-policy-optimization-ppo--on-policy-actor-critic-deep-rl)
+- [5. Experimental Results, Detailed Table Breakdown & Visual Guide to the 3 Policy Heatmaps](#5-experimental-results-detailed-table-breakdown--visual-guide-to-the-3-policy-heatmaps)
+  - [5.1 In-Distribution Benchmark Table & Detailed Interpretation (10,000 Episodes vs. Hold-at-20)](#51-in-distribution-benchmark-table--detailed-interpretation-10000-episodes-vs-hold-at-20)
+  - [5.2 Visual Guide & Deep Interpretation of the 3 Policy Heatmaps (reports/figures/)](#52-visual-guide--deep-interpretation-of-the-3-policy-heatmaps-reportsfigures)
+  - [5.3 Out-of-Distribution (OOD) / Zero-Shot Stress Test (Hold-at-20 vs. Hold-at-25)](#53-out-of-distribution-ood--zero-shot-stress-test-hold-at-20-vs-hold-at-25)
+  - [5.4 Empirical Proof of the "Reward Shaping Trap" (Ablation Study)](#54-empirical-proof-of-the-reward-shaping-trap-ablation-study)
+  - [5.5 Extended Head-to-Head Evaluation: 1v1 Round-Robin Tournament & Bradley-Terry Elo](#55-extended-head-to-head-evaluation-1v1-round-robin-tournament--bradley-terry-elo)
+- [6. Diagnostic Synthesis: What Worked, What Hit Limits & Why](#6-diagnostic-synthesis-what-worked-what-hit-limits--why)
+  - [6.1 What Worked Exceptionally Well — and Why?](#61-what-worked-exceptionally-well--and-why)
+  - [6.2 What Problems, Limitations & Boundaries Did We Encounter — and Why?](#62-what-problems-limitations--boundaries-did-we-encounter--and-why)
+- [7. Lessons Learned, Future Outlook & Final Conclusion](#7-lessons-learned-future-outlook--final-conclusion)
+  - [7.1 Five Actionable Lessons Learned for RL Practitioners](#71-five-actionable-lessons-learned-for-rl-practitioners)
+  - [7.2 Future Outlook: Toward Game-Theoretic Nash Equilibrium via Self-Play](#72-future-outlook-toward-game-theoretic-nash-equilibrium-via-self-play)
+  - [7.3 Final Conclusion](#73-final-conclusion)
+- [8. Verified References & Further Reading](#8-verified-references--further-reading)
+- [9. Appendix: Glossary & Abbreviations](#9-appendix-glossary--abbreviations)
+  - [A. Key Reinforcement Learning, Evaluation & Game-Theory Concepts](#a-key-reinforcement-learning-evaluation--game-theory-concepts)
+  - [B. Abbreviations & Technical Notation](#b-abbreviations--technical-notation)
+
+---
+
 ## 1. Executive Summary & Initial Situation (Ausgangslage)
 
 Sequential decision-making under uncertainty lies at the heart of artificial intelligence, financial risk management, and autonomous control. Few tabletop games capture the raw mathematical tension between **greed** and **safety** as cleanly as the jeopardy dice game **"Pig"**, first described in print by John Scarne in 1945 and mathematically analyzed via dynamic programming by [Neller & Presser (2004)](https://cs.gettysburg.edu/projects/pig/).
@@ -20,11 +56,12 @@ What makes Pig a premier benchmark for **Reinforcement Learning (RL)** is the in
 
 ### 1.1 Core Research Questions
 
-This study investigates three interconnected research questions across classical heuristic baselines, tabular Temporal-Difference (TD) learning, and modern Deep Reinforcement Learning:
+This study investigates four interconnected research questions across classical heuristic baselines, tabular Temporal-Difference (TD) learning, and modern Deep Reinforcement Learning:
 
 1. **Learning from Sparse Terminal Signals:** Can RL agents learn dynamic, score-aware risk-management strategies purely from terminal win/loss rewards ($+1.0$ for victory, $-1.0$ for defeat, $0.0$ otherwise) that significantly outperform the classic mathematical `Hold-at-20` heuristic?
 2. **Domain Structure vs. Neural Function Approximation:** How does domain-informed state-space compression—specifically **Afterstate Tabular Q-Learning** ([Sutton & Barto, 2018](http://incompleteideas.net/book/the-book-2nd.html))—compare against continuous neural network function approximation via **Deep Q-Networks (DQN)** ([Mnih et al., 2015](https://doi.org/10.1038/nature14236)) and **Proximal Policy Optimization (PPO)** ([Schulman et al., 2017](https://arxiv.org/abs/1707.06347))?
 3. **Zero-Shot Out-of-Distribution (OOD) Generalization:** What happens when agents trained exclusively against a stationary `Hold-at-20` opponent are evaluated *zero-shot* (without retraining) against a more aggressive `Hold-at-25` opponent? Which paradigm proves more resilient when the opponent's score distribution shifts?
+4. **Symmetric Head-to-Head Evaluation & Tournament Dynamics:** How do agents rank when evaluated in an exhaustive, all-play-all Round-Robin tournament with strictly balanced $50/50$ first-player starts? Does strong performance against a static benchmark (`Hold-at-20`) translate into unexploitable play across diverse opponent types, and does a Condorcet winner emerge under Bradley-Terry Maximum Likelihood Estimation (MLE) Elo ratings?
 
 > 💡 **Simply Explained (Intuition Box): The Dilemma of "Pig" & Statistical Noise (*Rauschen*)**
 > Imagine you are on a game show where every time you press a green button (`Roll`), you win between $\$200$ and $\$600$—unless a hidden spinner lands on a skull ($1$ chance in $6$), which erases everything you earned in that round! At any moment, you can press the red button (`Hold`) to lock your round money into a safe vault, and the first contestant to lock away $\$10,000$ ($100$ points) wins the grand prize.
@@ -113,7 +150,7 @@ In infinite-horizon tasks (like keeping a pendulum upright forever), a discount 
 
 ## 3. Training Phases, Epochs & Key Hyperparameters Explained
 
-Our experimental journey began with two bilingual exploratory notebooks—**Preliminary Study 1 (`notebooks/dicegame_single_agent_V2_20261120.ipynb`)**, analyzing single-agent tabular Q-learning with dense intermediate rewards across exploration rates $\epsilon \in \{0.0, 0.2, 1.0\}$, and **Preliminary Study 2 (`notebooks/dicegame_multi_agent_V2_20261120.ipynb`)**, demonstrating the structural first-player advantage (~53.2% vs. ~46.8%) in alternating two-player self-play—before progressing systematically across three standardized Gymnasium MDP paradigms:
+Our experimental journey began with two bilingual exploratory notebooks—**Preliminary Study 1 (`notebooks/dicegame_single_agent_V2_20261120.ipynb`)**, analyzing single-agent tabular Q-learning with dense intermediate rewards across exploration rates $\epsilon \in \{0.0, 0.2, 1.0\}$, and **Preliminary Study 2 (`notebooks/dicegame_multi_agent_V2_20261120.ipynb`)**, demonstrating the structural first-player advantage (~53.2% to ~53.5% vs. ~46.5% to ~46.8%) in alternating two-player play—before progressing systematically across three standardized Gymnasium MDP paradigms:
 1. **Phase 1 — Non-Learning Baselines (`Random` & `Hold-at-20`):** Establishing the lower floor and the classical mathematical rule-of-thumb benchmark.
 2. **Phase 2 — Tabular Temporal-Difference Learning (`Naive 3D Tabular Q` $\rightarrow$ `Afterstate 2D Tabular Q`):** Discovering how a naive $2.06\text{ million}$-entry lookup table succumbs to the *Curse of Dimensionality* and statistical noise over $200,000$ episodes, and overcoming that barrier by compressing the problem $200\times$ into a $10,201$-state **Afterstate** value table.
 3. **Phase 3 — Deep Reinforcement Learning (`DQN` & `PPO` via Stable-Baselines3):** Replacing discrete tables with continuous multi-layer perceptrons (`MLP [128, 128]`) trained for $600,000$ environment timesteps ([Raffin et al., 2021](https://jmlr.org/papers/v22/20-1364.html)) to test whether neural networks can smoothly interpolate across the entire scoreboard.
@@ -466,8 +503,99 @@ A dictionary-based **3D Tabular Q-Learning** agent was trained for $100,000$ epi
 #### Why Dense Shaping Causes Behavioral Collapse
 Under dense shaping, choosing `Hold` yields an immediate, guaranteed `+0.05` bonus, whereas choosing `Roll` yields `0.0` immediately while exposing accumulated turn points to a $\frac{1}{6}$ bust risk. Combined with temporal discounting ($\gamma = 0.95$), the agent rapidly discovers a **Reward Hacking** loophole: by banking prematurely after tiny gains (or even at $0$ turn points), it harvests safe intermediate bonuses repeatedly while forfeiting the race to $100$ points—losing over **$99.7\%$** of games against `Hold-at-20`. Only **canonical sparse terminal rewards ($\pm 1.0, \gamma = 1.0$)** force the agent to optimize genuine match victory.
 
-> **End-to-End Reproducibility Note (`src/` CLI Pipeline vs. Standalone Master Notebook):**  
-> All primary benchmark results in Tables 5.1 and 5.3 (`Afterstate Q: 57.44% / 50.47%`, `DQN: 56.03% / 52.37%`, `PPO: 53.71% / 51.49%`, `Hold-at-20: 53.10% / 51.97%`) are reproduced **identically to two decimal places** by the 100% self-contained master notebook (`notebooks/pig_rl_complete_study.ipynb`, `seed=42`). Minor sub-percentage differences appear only on the three auxiliary runs where the standalone notebook enforces explicit seeding (`Random: 0.40% vs. 0.33%`, `Naive Q: 39.18% vs. 38.06%`, `Reward Shaping: 0.25% vs. 0.20%`).
+> 💡 **Simply Explained (Intuition Box): The "Cobra Effect" of Reward Shaping & Behavioral Collapse**
+> In colonial Delhi, the government offered a financial bounty for every dead cobra to eliminate venomous snakes. Instead of hunting wild cobras, enterprising citizens began breeding cobras in captivity to collect the bounty—and when the government cancelled the reward, breeders released them into the streets, resulting in *more* cobras than before! This unintended failure mode is known as the **Cobra Effect**.
+>
+> In Reinforcement Learning, the exact same trap is called **Reward Hacking**:
+> When we gave our agent a tiny, well-meaning bonus of `+0.05` every time it banked points (`Hold`), we thought we were gently teaching it to value safety. But the mathematical optimization engine found a perverse loophole: by banking immediately with $0$ or $2$ points every single turn, it harvested safe `+0.05` bonuses over and over again without ever taking the $16.67\%$ risk of a roll. It became a frantic "point farmer"—completely ignoring the true grand objective of winning the match! The result? It lost **$99.8\%$** of all games ($0.20\%$ win rate).
+>
+> **The Golden Rule of Reward Engineering:** In competitive zero-sum games, rewards must be tied strictly to the final objective ($+1.0$ Win, $-1.0$ Loss). When you try to micromanage an agent with artificial intermediate rewards, it will optimize your intermediate proxy rather than the real game.
+
+> **End-to-End Reproducibility Note (`src/` CLI Pipeline vs. Standalone Master Notebook vs. Tournament):**  
+> All primary benchmark results in Tables 5.1 and 5.3 (`Afterstate Q: 57.44% / 50.47%`, `DQN: 56.03% / 52.37%`, `PPO: 53.71% / 51.49%`, `Hold-at-20: 53.10% / 51.97%`) are reproduced **identically to two decimal places** by the 100% self-contained master notebook (`notebooks/pig_rl_complete_study.ipynb`, `seed=42`). Minor sub-percentage differences appear only on the three auxiliary runs where the standalone notebook enforces explicit seeding (`Random: 0.40% vs. 0.33%`, `Naive Q: 39.18% vs. 38.06%`, `Reward Shaping: 0.25% vs. 0.20%`). Full multi-agent tournament interactions across all six competitors ($150,000$ total games) are executed via `src/utils/tournament.py` and visualized in the standalone showcase notebook `notebooks/pig_rl_round_robin_tournament.ipynb`.
+
+---
+
+### 5.5 Extended Head-to-Head Evaluation: 1v1 Round-Robin Tournament & Bradley-Terry Elo
+
+While single-opponent benchmarks against `Hold-at-20` (Section 5.1) and `Hold-at-25` (Section 5.3) rigorously evaluate agent competence against fixed heuristic standards, real-world competitive play requires evaluating agents directly against one another. In single-opponent testing, an agent might exploit idiosyncrasies of `Hold-at-20` without being a generally dominant competitor.
+
+To eliminate single-opponent bias and establish an unexploitable global ranking, we implemented an exhaustive **1v1 Round-Robin Tournament** (`src/utils/tournament.py`, accompanied by showcase notebook `notebooks/pig_rl_round_robin_tournament.ipynb`). All $6$ representative agents and baselines competed across all $15$ pairwise combinations:
+
+$$\binom{6}{2} = \frac{6 \times 5}{2} = 15 \text{ unique matchups}$$
+
+#### Tournament Engine & Fairness Design
+1. **Symmetric First-Player Balancing (50/50):** Pig exhibits a natural first-mover advantage of approximately $\approx 53.5\%$ in balanced play. To ensure absolute game-theoretic fairness, every pair played an extensive sample of $N = 10,000$ games ($150,000$ games total, `seed = 42`), with exactly $5,000$ games started by Agent A and $5,000$ games started by Agent B.
+2. **Precomputed Policy Caching:** To evaluate $150,000$ full games in under $40$ seconds on standard CPU hardware, all continuous neural policies (DQN and PPO) and tabular value functions were precomputed into static $101 \times 101 \times 101$ lookup arrays (`int8`), eliminating inference overhead during match simulation.
+3. **Bradley-Terry Maximum Likelihood Estimation (MLE) Elo:** Global ratings were computed by fitting the Bradley-Terry logistic model via Newton-Raphson iterations over the empirical pairwise win matrix, anchored at a baseline of $R_{\text{base}} = 1500.0$:
+
+$$P(\text{Player } i \text{ beats Player } j) = \frac{1}{1 + 10^{(R_j - R_i) / 400}}$$
+
+#### Comprehensive Tournament Results ($150,000$ Games, Balanced $50/50$ Starts, `seed = 42`)
+
+| Rank | Competitor / Strategy | Paradigm / Architecture | Elo Rating | Overall Win Rate | Matches Won (Out of 5) | Condorcet Winner? |
+| :---: | :--- | :--- | :---: | :---: | :---: | :---: |
+| **1** | **Afterstate Tabular Q** | 2D Value Table ($101 \times 101$, Sparse) | **1570.1** | **59.21%** | 4 / 5 | No ($47.65\%$ vs. Hold-at-25) |
+| **2** | **Hold-at-25 Heuristic** | Static Dynamic Rule ($T = 25$) | **1567.9** | **58.87%** | **5 / 5** | **Yes (Defeats all 5)** |
+| **3** | **DQN (Deep Q-Network)** | Stable-Baselines3 (`MLP [128, 128]`) | **1565.8** | **58.54%** | 3 / 5 | No ($47.28\%$ vs. Tab Q, $48.95\%$ vs. H25) |
+| **4** | **PPO (Actor-Critic)** | Stable-Baselines3 (`MLP [128, 128]`) | **1552.1** | **56.43%** | 2 / 5 | No ($46.40\%$ vs. Tab Q, $48.44\%$ vs. H25) |
+| **5** | **Hold-at-20 Heuristic** | Classical Mathematical Baseline | **1550.6** | **56.19%** | 1 / 5 | No (Defeats only Random: $90.36\%$) |
+| **6** | **Random Policy** | Uniform 50/50 (`Roll` / `Hold`) | **1193.5** | **10.75%** | 0 / 5 | No (Floor Baseline) |
+
+#### Full 6x6 Pairwise Win-Rate Matrix (%)
+*Note: Cell values indicate the win percentage of the row agent against the column opponent over $10,000$ games ($50/50$ first-player split).*
+
+| Agent (Row) \ Opponent (Col) | Afterstate Q | Hold-at-25 | DQN | PPO | Hold-at-20 | Random |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Afterstate Tabular Q** | — | 47.65% | 52.72% | 53.60% | 54.23% | 87.87% |
+| **Hold-at-25** | 52.35% | — | 51.05% | 51.56% | 50.81% | 88.59% |
+| **DQN** | 47.28% | 48.95% | — | 54.20% | 53.17% | 89.10% |
+| **PPO** | 46.40% | 48.44% | 45.80% | — | 51.20% | 90.32% |
+| **Hold-at-20** | 45.77% | 49.19% | 46.83% | 48.80% | — | 90.36% |
+| **Random** | 12.13% | 11.41% | 10.90% | 9.68% | 9.64% | — |
+
+![Pairwise Win-Rate Matrix & Bradley-Terry Elo Rankings](figures/round_robin_heatmap.png)
+
+#### Beginner's Guide & Visual Interpretation: How to Read the Tournament Heatmap
+* **Row vs. Column Perspective:** Each cell shows how often the strategy on the left (Row) wins against the strategy along the top (Column). For example, finding `Afterstate Tabular Q` on the left and looking across to `Hold-at-20` shows **`54.23%`**, meaning Afterstate Q won $5,423$ of the $10,000$ games. Looking at the reciprocal cell (`Hold-at-20` row vs. `Afterstate Q` col) shows exactly **`45.77%`** ($54.23\% + 45.77\% = 100.00\%$).
+* **Color Gradient (Diverging Palette):** The heatmap utilizes a Seaborn diverging palette (`sns.diverging_palette(220, 20)`) centered at $50.0\%$ (neutral off-white `#f2f1f1`): warm terracotta/coral tones represent winning matchups ($>50\%$, intensifying to `#c3553a` at $100\%$), while cool slate-blue/teal tones represent losing matchups ($<50\%$, deepening to `#3f7f93` at $0\%$).
+* **Diagonal Masking:** Agents do not play mirror matches against themselves; the main diagonal is cleanly masked with blank white squares.
+* **Axis Labels & Sorting by Elo:** Contenders along both the vertical (Agent / Row) and horizontal (Opponent / Column) axes are ordered strictly by descending Bradley-Terry Elo rank. Each contender's label includes their rounded Elo rating in parentheses (e.g., `Afterstate Tabular Q (1570)`, `Hold-at-25 Heuristic (1568)`, down to `Random Policy (1194)`).
+* **Colorbar (Right):** A vertical colorbar on the right maps the continuous win-rate scale from $0.0\%$ to $100.0\%$, anchored at the $50\%$ fair-game threshold.
+
+#### Key Analytical Takeaways & Statistical Insights
+
+1. **Symmetric Balancing Eliminates First-Mover Bias:**
+   In Section 5.1, where the evaluated agent always played as Player 1 against `Hold-at-20`, win rates were $57.44\%$ (Afterstate Q), $56.03\%$ (DQN), and $53.71\%$ (PPO). In the tournament, when half of all games are played as Player 2, these head-to-head win rates against `Hold-at-20` adjust to **$54.23\%$** ($-3.21$ pp), **$53.17\%$** ($-2.86$ pp), and **$51.20\%$** ($-2.51$ pp). This $-2.5$ to $-3.2$ percentage-point shift directly reflects Pig's structural first-player advantage ($\approx 53.5\%$ in balanced play), confirming that earlier single-agent benchmarks accurately measured policy strength plus first-player momentum.
+2. **Strict Transitivity & Condorcet Winner vs. Elo Winner (Margin-of-Victory Divergence):**
+   The tournament results are **strictly transitive** across all contenders: pairwise series wins form a clean, complete ranking without cycles ($5/5 > 4/5 > 3/5 > 2/5 > 1/5 > 0/5$). There is no Rock-Paper-Scissors cycle and no Condorcet paradox (where A beats B, B beats C, but C beats A). Instead, the data reveals an instructive divergence between two distinct evaluation philosophies:
+   * **Condorcet Winner (Binary Series Count: "A win is a win"):** Treats each $10,000$-game series as a binary win ($>50\%$) or loss ($<50\%$), irrespective of whether victory was narrow or lopsided. Under this criterion, **`Hold-at-25` is the undisputed Condorcet winner**, defeating all five rivals ($5/5$ series wins: $52.35\%$ vs. Afterstate Q, $51.05\%$ vs. DQN, $51.56\%$ vs. PPO, $50.81\%$ vs. Hold-at-20, and $88.59\%$ vs. Random).
+   * **Bradley-Terry Elo Winner (Margin-Weighted Maximum Likelihood: "How decisively do you win?"):** Evaluates all $150,000$ games simultaneously, weighting large victory margins significantly more than razor-thin edges. While `Hold-at-25` edges out the mid-tier field by slim margins ($50.81\%$ vs. `Hold-at-20`, $51.05\%$ vs. `DQN`, $51.56\%$ vs. `PPO`), **`Afterstate Tabular Q` dominates that exact same field decisively** ($54.23\%$ vs. `Hold-at-20`, $52.72\%$ vs. `DQN`, $53.60\%$ vs. `PPO`). These substantial victory margins across the rest of the field comfortably outweigh its single narrow head-to-head loss to `Hold-at-25` ($47.65\%$, caused by tabular overfitting to the `Hold-at-20` training distribution), securing `Afterstate Tabular Q` the #1 rank in both Bradley-Terry Elo ($1570.1$ vs. $1567.9$) and aggregate tournament win rate ($59.21\%$ vs. $58.87\%$).
+3. **Statistical Parity in the Elite Tier ($N = 10,000$):**
+   At $N = 10,000$ games per matchup, the $95\%$ confidence interval for any win-rate estimate is approximately $\pm 1.96 \sqrt{0.5 \times 0.5 / 10000} \approx \pm 0.98\%$. The top three competitors—`Afterstate Tabular Q` ($59.21\%$), `Hold-at-25` ($58.87\%$), and `DQN` ($58.54\%$)—are separated by a mere **$0.67$ percentage points** across $50,000$ games each. This demonstrates that continuous Deep RL, domain-compressed tabular RL, and optimal threshold heuristics have converged to near-identical competitive strength.
+4. **Suboptimal Opponent Exploitation:**
+   Interestingly, the more conservative agents (`Hold-at-20`: $90.36\%$, `PPO`: $90.32\%$, `DQN`: $89.10\%$) achieved slightly higher win rates against `Random` than the more aggressive agents (`Hold-at-25`: $88.59\%$, `Afterstate Q`: $87.87\%$). Against an opponent that frequently busts by rolling indefinitely, extreme conservatism is maximally rewarded: simply banking points consistently is sufficient, whereas aggressive roll-pushing introduces unnecessary bust risks.
+
+> 💡 **Simply Explained (Intuition Box): Round-Robin, 50/50 Fairness, Bradley-Terry Elo & Why "Beating Everyone" ≠ #1 Elo**
+> **What is a "Round-Robin" Tournament?**
+> In a knockout tournament (like the soccer World Cup playoffs), one bad dice roll can eliminate a great champion. In a **Round-Robin tournament**, every player plays against every other player multiple times. It is the fairest possible test of skill because no one can hide behind an easy draw or blame a single streak of bad luck.
+>
+> **Why do we need 50/50 First-Player Balancing?**
+> In Pig, rolling first gives you a head start—the first player wins about $53.5\%$ of games simply because they get the first opportunity to cross $100$ points. If we let our AI always roll first, its score would be inflated by this structural unfairness. By forcing exactly half the games ($5,000$) to start as Player 1 and half ($5,000$) as Player 2, the advantage cancels out completely ($50/50$), isolating the pure intelligence of each strategy.
+>
+> **What is the Bradley-Terry Elo Model?**
+> Developed originally for chess, an **Elo rating** measures relative skill. If Player A has a higher Elo than Player B, the Bradley-Terry formula calculates the exact mathematical probability that A should beat B. By fitting this model to all $150,000$ game results simultaneously, we get a single, robust skill number for each agent that accounts for the strength of their opponents.
+>
+> **What is "Strict Transitivity" and Why Is "Beating Everyone" ≠ #1 Elo?**
+> In games like Rock-Paper-Scissors, there is a cycle where Rock beats Scissors, Scissors beats Paper, and Paper beats Rock. Our tournament has **no cycles at all**—it is **strictly transitive**: Rank 1 beats Rank 2, Rank 2 beats Rank 3, and so on, forming a clean ladder:
+> $$\text{Hold-at-25 } (5/5) > \text{Afterstate Q } (4/5) > \text{DQN } (3/5) > \text{PPO } (2/5) > \text{Hold-at-20 } (1/5) > \text{Random } (0/5)$$
+>
+> Why, then, does `Afterstate Tabular Q` win the #1 Elo trophy if `Hold-at-25` won all $5/5$ direct duels?
+> Think of a soccer league:
+> - **Team A (`Hold-at-25`):** Wins every single match against every team in the league, but each game is a gritty **1–0** victory (*Undefeated Head-to-Head King* = **Condorcet Winner**).
+> - **Team B (`Afterstate Q`):** Narrowly loses the direct clash against Team A (**0–1**), but blows away every other team in the league with commanding **4–0** and **5–0** victories (*Dominant Goal Difference & Field Rating* = **Elo Winner**).
+>
+> **The Bottom Line:** Condorcet asks *"Who wins each individual duel?"* (counting each series as a binary checkmark), whereas Bradley-Terry Elo asks *"Who dominates across the entire league most decisively?"* (weighting every single victory margin). Both perspectives are mathematically sound and together give the complete picture of competitive power.
 
 ---
 
@@ -483,6 +611,8 @@ Under dense shaping, choosing `Hold` yields an immediate, guaranteed `+0.05` bon
    * *Why it worked:* In a dice game where a $\frac{1}{6}$ bust rate injects massive statistical noise into every trajectory, sampling randomized mini-batches of $256$ transitions from a $100,000$-step buffer decoupled neural weight updates from short-term lucky or unlucky streaks, enabling DQN to outperform PPO in both benchmarks ($56.03\%$ and $52.37\%$).
 4. **Policy Heatmaps as Explainable AI (XAI) Diagnostics:**
    * *Why it worked:* Looking only at Benchmark 1 win rates ($57.44\%$) would have lulled us into deploying Afterstate Tabular Q blindly. Plotting the 2D stopping thresholds immediately exposed the vertical-stripe blind spots caused by single-opponent training—predicting the exact outcome of the `Hold-at-25` stress test before a single test game was rolled.
+5. **Symmetric Round-Robin Validation & Policy Precomputation:**
+   * *Why it worked:* Precomputing continuous neural network policies and tabular value functions into static $101 \times 101 \times 101$ lookup arrays enabled high-throughput simulation of $150,000$ games across $15$ distinct matchups in under $40$ seconds. Enforcing an exact $50/50$ first-player split neutralized Pig's structural $\approx 53.5\%$ first-mover advantage, revealing that top-tier Tabular Q, Hold-at-25, and DQN operate in statistical parity within a $0.67$ percentage-point window.
 
 ### 6.2 What Problems, Limitations & Boundaries Did We Encounter — and Why?
 
@@ -494,12 +624,14 @@ Under dense shaping, choosing `Hold` yields an immediate, guaranteed `+0.05` bon
    * *Why we hit this limit:* On-policy algorithms must discard past data after each policy update (`n_steps = 2048`). In a game dominated by pure dice luck, small on-policy rollout windows experience high return variance, forcing PPO's clipped objective to take more conservative steps than off-policy value iteration.
 4. **Single-Opponent Training Bias (Absence of Self-Play):**
    * *Why we hit this limit:* Training solely against `Hold-at-20` taught our agents how to maximally *exploit* `Hold-at-20` rather than converging to an unexploitable game-theoretic Nash equilibrium across all possible opponent styles.
+5. **Opponent-Specific Vulnerability & Margin-of-Victory Divergence (Condorcet vs. Elo):**
+   * *Why we hit this limit:* Pairwise tournament series are strictly transitive ($5/5 > 4/5 > 3/5 > 2/5 > 1/5 > 0/5$), with `Hold-at-25` defeating all five opponents as the undisputed Condorcet winner. However, because `Afterstate Tabular Q` was trained exclusively against `Hold-at-20`, it developed a specific tabular vulnerability against the more aggressive `Hold-at-25` ($47.65\%$). Despite this head-to-head loss, `Afterstate Tabular Q` claimed #1 in global Bradley-Terry Elo ($1570.1$) because its victory margins against DQN ($52.72\%$), PPO ($53.60\%$), and Hold-at-20 ($54.23\%$) were substantially wider than `Hold-at-25`'s narrower victories ($50.81\%$ to $51.56\%$).
 
 ---
 
 ## 7. Lessons Learned, Future Outlook & Final Conclusion
 
-### 7.1 Four Actionable Lessons Learned for RL Practitioners
+### 7.1 Five Actionable Lessons Learned for RL Practitioners
 
 1. **The Specialist vs. Generalist Trade-Off:**
    If your deployment environment is $100\%$ stationary, closed, and known in advance, **domain-engineered tabular RL (`Afterstate Q`, $57.44\%$)** is faster to train, mathematically transparent, and achieves the highest peak precision. However, if real-world opponents or environment dynamics can shift after deployment, **Deep RL (`DQN`, $52.37\%$ #1 OOD)** is far superior due to continuous spatial interpolation.
@@ -509,6 +641,8 @@ Under dense shaping, choosing `Hold` yields an immediate, guaranteed `+0.05` bon
    When environment transitions are heavily corrupted by aleatoric randomness (dice rolls, card draws, noisy sensors) and the action space is small and discrete, **Off-Policy DQN** extracts cleaner value gradients than On-Policy Actor-Critic methods like PPO.
 4. **Never Trust a Single Scalar Metric Without Visual Policy Diagnostics:**
    In-distribution win rate alone hides structural fragility. Visualizing learned policies across the state space (via threshold heatmaps) is essential to detect unvisited state-space pockets and overfitting prior to real-world deployment.
+5. **Symmetric Head-to-Head Tournament Evaluation Disentangles Binary Wins from Global Elo Dominance:**
+   Evaluating against a single static benchmark masks first-mover biases and opponent-specific blind spots. An exhaustive round-robin tournament with balanced $50/50$ player order, precomputed policy arrays, and Bradley-Terry Elo estimation provides the only reliable ground-truth measure of competitive performance—revealing both the undefeated direct-duel champion (`Hold-at-25`, $5/5$ Condorcet winner) and the margin-weighted global powerhouse (`Afterstate Tabular Q`, Elo $1570.1$).
 
 ### 7.2 Future Outlook: Toward Game-Theoretic Nash Equilibrium via Self-Play
 
@@ -520,7 +654,7 @@ Our findings point directly to two exciting extensions for future research:
 
 The dice game "Pig" deceptively masks a profound problem in stochastic control behind a single six-sided die and a $100$-point finish line. Through this end-to-end study, we demonstrated that Reinforcement Learning agents trained purely on sparse terminal win/loss signals ($\pm 1.0, \gamma = 1.0$) can successfully overcome severe dice noise, outperform classical mathematical heuristics, and learn intuitive, human-interpretable risk management—pushing hard when trailing and protecting leads when ahead.
 
-Most importantly, comparing **Afterstate Tabular Q-Learning**, **DQN**, and **PPO** across both in-distribution benchmarks and zero-shot stress tests illuminated one of the deepest principles of modern artificial intelligence: **domain-informed tables master the exact world they have seen ($57.44\%$), but neural networks master the unseen world between the lines ($52.37\%$).**
+Most importantly, comparing **Afterstate Tabular Q-Learning**, **DQN**, and **PPO** across in-distribution benchmarks, zero-shot stress tests, and an exhaustive $150,000$-game Round-Robin tournament illuminated one of the deepest principles of modern artificial intelligence: **domain-informed tables master the exact world they have seen ($57.44\%$, Elo $1570.1$), but neural networks master the unseen world between the lines ($52.37\%$, Elo $1565.8$), converging to near statistical parity with optimal dynamic heuristics.**
 
 ---
 
@@ -538,3 +672,45 @@ Most importantly, comparing **Afterstate Tabular Q-Learning**, **DQN**, and **PP
    Official Documentation Link: [https://gymnasium.farama.org/](https://gymnasium.farama.org/)
 6. **Raffin, A., Hill, A., Gleave, A., Kanervisto, A., Ernestus, M., & Dormann, N. (2021).** *Stable-Baselines3: Reliable Reinforcement Learning Implementations.* Journal of Machine Learning Research (JMLR), 22(268), 1–8.  
    JMLR Paper Link: [https://jmlr.org/papers/v22/20-1364.html](https://jmlr.org/papers/v22/20-1364.html)
+
+---
+
+## 9. Appendix: Glossary & Abbreviations
+
+### A. Key Reinforcement Learning, Evaluation & Game-Theory Concepts
+
+| Concept / Term | Formal Definition & Intuitive Meaning in This Project |
+| :--- | :--- |
+| **Ablation Study** | An experimental procedure where individual components of an algorithmic pipeline (e.g., intermediate reward bonuses vs. purely sparse terminal rewards) are systematically isolated, removed, or varied to measure their exact causal contribution to overall system behavior. |
+| **Actor-Critic Architecture** | A hybrid Reinforcement Learning framework combining policy-based and value-based learning. The **Actor** ($\pi_\theta$) selects actions in pursuit of reward, while the **Critic** ($V_\phi$) estimates the expected return of the current state, guiding the Actor's policy updates with reduced variance. |
+| **Afterstate Value Learning** | A model-informed Temporal-Difference method (Sutton & Barto, 2018) where value functions are defined over the deterministic intermediate state immediately following an action, before environment stochasticity occurs. In Pig, evaluating the state after `Hold` compresses the state space from 3D ($2.06\text{M}$ states) to 2D ($10,201$ states). |
+| **Bradley-Terry Model (MLE Elo)** | A probabilistic model for predicting pairwise outcomes among competing entities: $P(i \succ j) = \frac{1}{1 + 10^{(R_j - R_i) / 400}}$. Fitting this model via Maximum Likelihood Estimation across a 1v1 tournament yields robust global Elo ratings anchored at a reference baseline ($R_{\text{base}} = 1500$). |
+| **Condorcet Winner** | A game-theoretic candidate who wins every single pairwise head-to-head series against all other competitors in an exhaustive round-robin tournament. In our $150,000$-game tournament, `Hold-at-25` is the empirical Condorcet winner ($5/5$ series wins). Even under strict transitivity (where results form a complete ranking without cycles), the Condorcet winner can diverge from the Bradley-Terry Elo winner if another competitor achieves substantially wider victory margins against the rest of the field. |
+| **Curse of Dimensionality** | The exponential growth of state-space volume as additional state dimensions are introduced. In naive 3D tabular Q-learning, the resulting $2.06\text{M}$ state-action table remains sparsely visited even after $200,000$ training episodes, causing learning failure ($38.06\%$ win rate). |
+| **Deep Q-Network (DQN)** | An off-policy Reinforcement Learning algorithm that approximates state-action values $Q(s, a; \theta)$ using deep neural networks, stabilized through an Experience Replay Buffer and a periodically updated Target Network (Mnih et al., 2015). |
+| **Experience Replay Buffer** | A fixed-capacity FIFO memory buffer storing past transition tuples $(s_t, a_t, r_t, s_{t+1}, d_t)$. Uniform mini-batch sampling breaks temporal correlations between consecutive steps, stabilizing gradient descent in Deep RL. |
+| **Markov Decision Process (MDP)** | A formal mathematical framework for sequential decision-making under uncertainty, defined by the 5-tuple $(\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma)$. The Markov property requires that future transitions depend solely on the current state and action, not historical trajectories. |
+| **Policy Heatmap** | An Explainable AI (XAI) diagnostic visualization mapping an agent's decision boundary (the minimum `turn_score` required before choosing `Hold`) across all combinations of `agent_score` and `opponent_score`. |
+| **Proximal Policy Optimization (PPO)** | An on-policy actor-critic algorithm that maximizes a surrogate objective with a clipped probability ratio $r_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}$, preventing destabilizingly large policy updates while maintaining sample efficiency (Schulman et al., 2017). |
+| **Reward Hacking / Shaping Trap** | An unintended failure mode where an agent maximizes artificial intermediate proxy rewards (e.g., banking bonuses) rather than the true objective (winning the match), leading to behavioral collapse and near-zero win rates ($0.20\%$). |
+
+### B. Abbreviations & Technical Notation
+
+| Abbreviation / Symbol | Full Meaning & Project Context |
+| :--- | :--- |
+| **CI** | **Confidence Interval** — Statistical margin of error; for $N = 10,000$ games, the $95\%$ CI is $\pm 0.98\%$. |
+| **CLI** | **Command-Line Interface** — Terminal execution pipeline via `python -m src...`. |
+| **DL** | **Deep Learning** — Neural network function approximation with backpropagation and gradient descent. |
+| **DPI** | **Dots Per Inch** — Publication-grade figure rendering resolution ($300\text{ DPI}$). |
+| **DQN** | **Deep Q-Network** — Off-policy value-based deep reinforcement learning algorithm. |
+| **Elo / ELO** | **Elo Rating System** — Global comparative skill metric derived via the Bradley-Terry logistic model ($R_{\text{base}} = 1500$). |
+| **FC** | **Fully Connected** — Dense neural network layer connecting all input neurons to all output neurons. |
+| **MDP** | **Markov Decision Process** — Formal 5-tuple $(\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma)$ modeling the game of Pig. |
+| **MLP** | **Multi-Layer Perceptron** — Feedforward artificial neural network architecture (e.g., `[128, 128]`). |
+| **MSE** | **Mean Squared Error** — Loss function $\mathcal{L}(\theta) = \mathbb{E}[(Q(s, a; \theta) - y)^2]$ minimized during DQN training. |
+| **OOD** | **Out-of-Distribution** — Zero-shot testing against unseen opponents or distributions (e.g., `Hold-at-25`). |
+| **PPO** | **Proximal Policy Optimization** — On-policy actor-critic algorithm utilizing clipped surrogate objectives. |
+| **RL** | **Reinforcement Learning** — Goal-directed learning through trial-and-error interaction with an environment. |
+| **SB3** | **Stable-Baselines3** — Reliable PyTorch implementation library for RL algorithms (Raffin et al., 2021). |
+| **TD** | **Temporal Difference** — Bootstrapped learning method updating value estimates from subsequent value estimates. |
+| **XAI** | **Explainable Artificial Intelligence** — Diagnostic techniques (such as policy heatmaps) that interpret learned policies. |

@@ -384,7 +384,7 @@ For users preferring an interactive visual workflow without manual command-line 
 #### 3. Publication Reports & PDF Release Strategy
 
 > [!NOTE]
-> To maintain a clean and lightweight Git history, binary document exports (`.pdf`, `.html`, `.docx`) are strictly excluded from version control (`exports/` and `exportToHTML/` are ignored via `.gitignore`). The final comprehensive project reports (in English and German) as well as publication-ready PDF exports of the four production notebooks are provided directly as official release assets under GitHub Release **[`v1.0.0`](https://github.com/hartkmar/rl-no-risk-no-fun-game/releases/tag/v1.0.0)**.
+> To maintain a clean and lightweight Git history, binary document exports (`.pdf`, `.html`, `.docx`) are strictly excluded from version control (`exports/` and `exportToHTML/` are ignored via `.gitignore`). A PDF version of this project README, the final comprehensive project reports (in English and German), as well as publication-ready PDF exports of the four production notebooks are provided directly as official release assets under GitHub Release **[`v1.0.0`](https://github.com/hartkmar/rl-no-risk-no-fun-game/releases/tag/v1.0.0)**.
 
 ---
 
