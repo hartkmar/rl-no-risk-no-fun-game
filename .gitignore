@@ -230,3 +230,5 @@ exportToHTML/
 
 # Local document exports (PDF/DOCX; final PDFs distributed via GitHub Release)
 exports/
+# Local AI assistant context (keep local only)
+GEMINI.md
