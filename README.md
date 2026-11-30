@@ -89,14 +89,16 @@ rl-no-risk-no-fun-game/
 │   ├── dicegame_single_agent_V2_20261120.ipynb  # Preliminary Study 1: Single-Agent Q-Learning [DE/EN]
 │   ├── dicegame_multi_agent_V1_20261116.ipynb   # Preliminary Study 2: Initial prototype [DE]
 │   ├── dicegame_multi_agent_V2_20261120.ipynb   # Preliminary Study 2: Two-Player Self-Play [DE/EN]
-│   └── pig_rl_complete_study.ipynb              # Self-contained end-to-end Master Notebook (Sections 1–8)
+│   ├── pig_rl_complete_study.ipynb              # Self-contained end-to-end Master Notebook (Sections 1–8)
+│   └── pig_rl_round_robin_tournament.ipynb      # Showcase Notebook: 1v1 Round-Robin Tournament & Elo (Thin Wrapper)
 ├── reports/
 │   ├── final_project_report_pig_rl.md           # Full technical report with theory, results & XAI analysis
 │   └── figures/                                 # Publication-ready 300-DPI visualizations
 │       ├── tabular_q_policy_heatmap.png
 │       ├── dqn_policy_heatmap.png
 │       ├── ppo_policy_heatmap.png
-│       └── ablation_study_comparison.png
+│       ├── ablation_study_comparison.png
+│       └── round_robin_heatmap.png
 ├── src/
 │   ├── agents/
 │   │   ├── tabular_q.py                         # Afterstate Tabular Q-Learning agent class
@@ -112,6 +114,7 @@ rl-no-risk-no-fun-game/
 │   │   ├── verify_env.py                        # Gymnasium environment sanity verification
 │   │   ├── evaluate.py                          # Deterministic multi-episode evaluator & baselines
 │   │   ├── benchmark_opponents.py               # Hold-at-20 vs. Hold-at-25 zero-shot tournament
+│   │   ├── tournament.py                        # Modular 1v1 Round-Robin tournament engine & Elo rating
 │   │   ├── visualize_policy.py                  # Tabular Q heatmap generator
 │   │   ├── visualize_dqn_policy.py              # DQN heatmap generator
 │   │   ├── visualize_ppo_policy.py              # PPO heatmap generator
@@ -152,14 +155,20 @@ python -m src.agents.train_shaping_q
 
 **3. Generate Policy Heatmaps, Ablation Chart & Cross-Opponent Benchmarks**
 ```powershell
-# Generate all three policy heatmaps & the ablation chart into reports/figures/
+# 1. Generate all three policy heatmaps & the ablation chart into reports/figures/
 python -m src.utils.visualize_policy
 python -m src.utils.visualize_dqn_policy
 python -m src.utils.visualize_ppo_policy
 python -m src.utils.plot_ablation_results
 
-# Run the 10,000-episode zero-shot generalization tournament (Hold-at-20 vs. Hold-at-25)
+# 2. Run the 10,000-episode zero-shot generalization tournament (Hold-at-20 vs. Hold-at-25)
 python -m src.utils.benchmark_opponents
+
+# 3. Run the full 1v1 Round-Robin tournament (150,000 balanced games, Elo ratings & heatmap)
+python -m src.utils.tournament
+
+# Optional: Run an annotated move-by-move showcase match in the terminal
+python -m src.utils.tournament --demo --p1 "Afterstate Tabular Q" --p2 "DQN (MLP [128, 128])"
 ```
 
 ---
@@ -173,6 +182,7 @@ For teammates, evaluators, or reviewers preferring an interactive notebook workf
 | Notebook | Purpose & RL Focus | Status & Lineage |
 | :--- | :--- | :--- |
 | **`notebooks/pig_rl_complete_study.ipynb`** | **Canonical Master Study:** 100% self-contained end-to-end reproduction of the complete benchmark (Sections 1–8: Gymnasium MDP, heuristic baselines, Afterstate Tabular Q, SB3 DQN, SB3 PPO, 300-DPI policy heatmaps, zero-shot generalization vs. `Hold-at-25`, and dense reward-shaping ablation). Every reported metric matches our primary CLI benchmarks identically to two decimal places (`seed = 42`). | **Production Master** (standalone, execution time `~25–40 min` on CPU). |
+| **`notebooks/pig_rl_round_robin_tournament.ipynb`** | **1v1 Round-Robin Tournament & Elo Study:** 6-contender round-robin tournament across 150,000 games with symmetric 50/50 first-player balancing, Bradley-Terry Elo ratings, publication-ready 300-DPI heatmap, and annotated showcase match. | **Thin-Wrapper Showcase** (imports `src/utils/tournament.py`, execution time `~35 s` on CPU with trained models in `runs/`). |
 | **`notebooks/dicegame_single_agent_V2_20261120.ipynb`** | **Preliminary Study 1 (Single-Agent Exploration):** Isolated single-player setting without an opponent investigating tabular Q-learning convergence, exploration rates $\epsilon \in \{0.0, 0.2, 1.0\}$, and dense intermediate reward shaping. Fully bilingual (`[DE]` / `[ENG]`). | **Standalone V2** (evolved from original `V1_20261116` with parameter bugfixes and English translations). |
 | **`notebooks/dicegame_multi_agent_V2_20261120.ipynb`** | **Preliminary Study 2 (Multi-Agent Self-Play):** Alternating two-player self-play (`DiceGame2P`) with dual independent Q-tables (`Q_agent1`, `Q_agent2`) over 100,000 games. Empirically demonstrates the structural first-player advantage (~53.5% vs. ~46.5%) and motivates benchmarking against fixed baselines. Fully bilingual (`[DE]` / `[ENG]`). | **Standalone V2** (evolved from original `V1_20261116` with plot/loop fixes and English translations). |
 
@@ -180,7 +190,7 @@ For teammates, evaluators, or reviewers preferring an interactive notebook workf
 
 #### 2. How to Run the Notebooks
 
-All production notebooks (`pig_rl_complete_study.ipynb`, `dicegame_single_agent_V2_20261120.ipynb`, and `dicegame_multi_agent_V2_20261120.ipynb`) are completely self-contained and run without needing prior CLI training runs:
+The three primary exploratory and benchmark notebooks (`pig_rl_complete_study.ipynb`, `dicegame_single_agent_V2_20261120.ipynb`, and `dicegame_multi_agent_V2_20261120.ipynb`) are completely self-contained and run standalone without requiring prior CLI training runs. The tournament notebook `pig_rl_round_robin_tournament.ipynb` acts as a lean showcase wrapper utilizing the trained models from `runs/` (produced in Option A, Step 2)—note that all results, leaderboards, and the 300-DPI heatmap are already pre-rendered and saved inside the notebook:
 
 * **Method 1 (Recommended — PyCharm with linked GitHub repository):**
   1. Open the project in PyCharm.
@@ -212,4 +222,4 @@ All production notebooks (`pig_rl_complete_study.ipynb`, `dicegame_single_agent_
 #### 3. Publication Reports & PDF Release Strategy
 
 > [!NOTE]
-> To maintain a clean and lightweight Git history, binary document exports (`.pdf`, `.html`, `.docx`) are strictly excluded from version control (`exports/` and `exportToHTML/` are ignored via `.gitignore`). The final comprehensive project reports (in English and German) as well as publication-ready PDF exports of the three production notebooks are provided directly as official release assets under GitHub Release **[`v1.0.0`](https://github.com/hartkmar/rl-no-risk-no-fun-game/releases/tag/v1.0.0)**.
+> To maintain a clean and lightweight Git history, binary document exports (`.pdf`, `.html`, `.docx`) are strictly excluded from version control (`exports/` and `exportToHTML/` are ignored via `.gitignore`). The final comprehensive project reports (in English and German) as well as publication-ready PDF exports of the four production notebooks are provided directly as official release assets under GitHub Release **[`v1.0.0`](https://github.com/hartkmar/rl-no-risk-no-fun-game/releases/tag/v1.0.0)**.
